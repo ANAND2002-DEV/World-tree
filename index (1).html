@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Our Eternal Island</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --glass-bg: rgba(28, 16, 48, 0.48);
+      --glass-border: rgba(255, 200, 238, 0.36);
+      --text-main: #fff8fc;
+      --text-soft: #ead6eb;
+      --gold: #ffe4b5;
+      --pink: #ff8fd4;
+      --glow: 0 0 22px rgba(255, 125, 210, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: var(--text-main);
+      background: #140b24;
+      user-select: none;
+    }
+
+    #worldCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 0;
+    }
+
+    /* Hidden Hearts Layer */
+    .hearts-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .hidden-heart {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      background: none;
+      border: none;
+      color: rgba(255, 150, 220, 0.42);
+      font-size: 1.25rem;
+      cursor: pointer;
+      padding: 8px;
+      transition: transform 0.25s ease, color 0.25s ease, text-shadow 0.25s ease;
+      text-shadow: 0 0 10px rgba(255, 100, 200, 0.6);
+    }
+
+    .hidden-heart:hover {
+      transform: translate(-50%, -50%) scale(1.3);
+      color: #ffb2e8;
+    }
+
+    .hidden-heart.found {
+      color: #ff69c9;
+      opacity: 0.95;
+      text-shadow: 0 0 16px #ff47c2;
+      animation: pulseHeart 2.2s infinite ease-in-out;
+    }
+
+    @keyframes pulseHeart {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.25); }
+    }
+
+    /* Main UI Layer */
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .ui-layer.ui-hidden {
+      opacity: 0;
+      pointer-events: none !important;
+    }
+
+    .ui-layer button,
+    .ui-layer input,
+    .glass-card,
+    .dock {
+      pointer-events: auto;
+    }
+
+    .glass-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(8, 4, 22, 0.42), inset 0 0 14px rgba(255, 180, 230, 0.08);
+    }
+
+    /* ===== DESKTOP LAYOUT ===== */
+    .top-bar {
+      position: absolute;
+      top: 18px;
+      left: 22px;
+      right: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      pointer-events: none;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .lotus-icon svg {
+      width: 38px;
+      height: 30px;
+      display: block;
+    }
+
+    .brand-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.75rem;
+      font-weight: 600;
+      line-height: 1.05;
+      color: #fff7fc;
+      text-shadow: 0 2px 14px rgba(255, 130, 210, 0.55);
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--text-soft);
+      margin-top: 2px;
+    }
+
+    .timers {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .timer-card {
+      padding: 10px 14px;
+      min-width: 182px;
+      text-align: center;
+    }
+
+    .timer-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 0.74rem;
+      color: #f8e8f6;
+      margin-bottom: 6px;
+    }
+
+    .star-badge { color: #ffd56b; }
+
+    .timer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin-bottom: 5px;
+    }
+
+    .time-unit span {
+      display: block;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.45rem;
+      font-weight: 600;
+      line-height: 1;
+    }
+
+    .time-unit small,
+    .timer-hms small {
+      display: block;
+      font-size: 0.62rem;
+      color: var(--text-soft);
+      margin-top: 1px;
+    }
+
+    .timer-hms {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 6px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(255, 220, 245, 0.16);
+    }
+
+    .timer-hms strong {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.15rem;
+      font-weight: 600;
+    }
+
+    .timer-hms .colon {
+      font-size: 1rem;
+      opacity: 0.7;
+    }
+
+    .countdown-row {
+      display: flex;
+      justify-content: space-around;
+      margin: 2px 0;
+      font-size: 0.7rem;
+      color: var(--text-soft);
+    }
+
+    .countdown-row strong {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.3rem;
+      color: var(--gold);
+      margin-right: 2px;
+    }
+
+    .target-date {
+      margin-top: 4px;
+      font-size: 0.62rem;
+      color: #e6cde6;
+    }
+
+    /* Desktop Left Hero Copy */
+    .hero-copy {
+      position: absolute;
+      left: 38px;
+      top: 29%;
+      max-width: 320px;
+      text-align: center;
+    }
+
+    .hero-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 2.55rem;
+      font-weight: 400;
+      color: #ffe9c4;
+      text-shadow: 0 4px 22px rgba(255, 160, 100, 0.45);
+    }
+
+    .hero-subtitle {
+      margin-top: 6px;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.18rem;
+      line-height: 1.35;
+      color: #fff3f8;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .ornament {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+      color: #ffd7c2;
+    }
+
+    .ornament span {
+      width: 52px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #ffd7c2, transparent);
+    }
+
+    /* Desktop Right Quote Card */
+    .quote-card {
+      position: absolute;
+      right: 30px;
+      top: 34%;
+      width: 225px;
+      padding: 22px 18px 18px;
+      text-align: center;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.12rem;
+      line-height: 1.4;
+      border-color: rgba(255, 160, 220, 0.55);
+    }
+
+    .quote-heart {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-style: normal;
+      font-size: 1.1rem;
+      color: #ff9de0;
+      text-shadow: 0 0 12px #ff5cc8;
+    }
+
+    .close-x {
+      position: absolute;
+      top: 6px;
+      right: 10px;
+      background: none;
+      border: none;
+      color: #f3dce9;
+      font-size: 1.05rem;
+      cursor: pointer;
+    }
+
+    /* Utility Badges (Bottom Right on Desktop, Top Right under brand on Mobile) */
+    .right-utils {
+      position: absolute;
+      right: 22px;
+      bottom: 84px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .circle-util {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 220, 245, 0.5);
+      background: var(--glass-bg);
+      backdrop-filter: blur(8px);
+      color: #fff3fa;
+      display: grid;
+      place-items: center;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .glass-pill {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(10px);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    /* Bottom Dock */
+    .dock {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(96vw, 1080px);
+      height: 56px;
+      border-radius: 999px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .divider {
+      width: 1px;
+      height: 24px;
+      background: rgba(255, 220, 245, 0.2);
+      flex-shrink: 0;
+    }
+
+    .music-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 220, 245, 0.45);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      cursor: pointer;
+      font-size: 0.88rem;
+      display: grid;
+      place-items: center;
+    }
+
+    #volumeSlider {
+      width: 72px;
+      accent-color: #ffb8e8;
+      cursor: pointer;
+    }
+
+    .dock-btn {
+      background: none;
+      border: none;
+      color: #fff3fa;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 0.7rem;
+      cursor: pointer;
+      padding: 4px 6px;
+      transition: transform 0.2s ease, color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .dock-btn:hover {
+      transform: translateY(-2px);
+      color: #ffbce7;
+    }
+
+    .btn-icon {
+      font-size: 1.05rem;
+      line-height: 1;
+    }
+
+    .transform-btn {
+      height: 44px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 1.5px solid #ffd4f2;
+      background: linear-gradient(135deg, #6e2d8c, #b54ea8 55%, #7c3599);
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 0 20px rgba(255, 130, 220, 0.6), inset 0 0 10px rgba(255, 255, 255, 0.22);
+      transition: transform 0.2s ease;
+    }
+
+    .transform-btn:hover {
+      transform: scale(1.04);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: rgba(10, 5, 22, 0.62);
+      backdrop-filter: blur(6px);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+    }
+
+    .modal {
+      position: relative;
+      width: min(92vw, 410px);
+      padding: 22px 24px;
+      text-align: left;
+    }
+
+    .modal h3 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.65rem;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+
+    .modal p,
+    .memories-list {
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: #f6e7f4;
+    }
+
+    .memories-list {
+      padding-left: 18px;
+      display: grid;
+      gap: 7px;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 1.4rem;
+      cursor: pointer;
+    }
+
+    #wishInput {
+      width: 100%;
+      margin: 10px 0;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: rgba(18, 8, 32, 0.6);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.92rem;
+      resize: none;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .primary-btn,
+    .secondary-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 0.85rem;
+    }
+
+    .primary-btn {
+      background: linear-gradient(135deg, #c653a8, #7e37a6);
+      color: #fff;
+    }
+
+    .secondary-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+    }
+
+    .show-ui-pill {
+      position: fixed;
+      bottom: 18px;
+      right: 16px;
+      z-index: 15;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      color: #fff;
+      font-size: 0.82rem;
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(40, 20, 62, 0.9);
+      border: 1px solid rgba(255, 190, 235, 0.55);
+      color: #fff;
+      font-size: 0.8rem;
+      box-shadow: var(--glow);
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ===== MOBILE RESPONSIVE (Clean, Zero Overlap, Compact) ===== */
+    @media (max-width: 768px) {
+      .top-bar {
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+
+      .brand {
+        justify-content: flex-start;
+        padding-right: 120px; /* space for compact utils */
+      }
+
+      .lotus-icon svg {
+        width: 28px;
+        height: 22px;
+      }
+
+      .brand-title {
+        font-size: 1.25rem;
+      }
+
+      .brand-sub {
+        font-size: 0.65rem;
+      }
+
+      .timers {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+
+      .timer-card {
+        min-width: 0;
+        padding: 7px 6px;
+        border-radius: 12px;
+      }
+
+      .timer-header {
+        font-size: 0.62rem;
+        margin-bottom: 4px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .time-unit span {
+        font-size: 1.08rem;
+      }
+
+      .time-unit small,
+      .timer-hms small {
+        font-size: 0.52rem;
+      }
+
+      .timer-hms strong {
+        font-size: 0.9rem;
+      }
+
+      .timer-hms .colon {
+        font-size: 0.8rem;
+      }
+
+      .countdown-row {
+        font-size: 0.56rem;
+        margin: 1px 0;
+      }
+
+      .countdown-row strong {
+        font-size: 1rem;
+      }
+
+      .target-date {
+        font-size: 0.52rem;
+        margin-top: 2px;
+      }
+
+      .hero-copy,
+      .quote-card {
+        display: none;
+      }
+
+      /* Place ? and Hearts pill cleanly at top-right next to brand */
+      .right-utils {
+        top: 12px;
+        right: 10px;
+        bottom: auto;
+        gap: 6px;
+      }
+
+      .circle-util {
+        width: 28px;
+        height: 28px;
+        font-size: 0.8rem;
+      }
+
+      .glass-pill {
+        padding: 4px 8px;
+        font-size: 0.66rem;
+      }
+
+      /* Ultra-compact Mobile Dock: fits 100% width with no clipping */
+      .dock {
+        bottom: 10px;
+        width: calc(100vw - 14px);
+        height: 52px;
+        padding: 0 6px;
+        gap: 2px;
+        border-radius: 999px;
+        justify-content: space-around;
+      }
+
+      .divider,
+      #volumeSlider,
+      .dock-label {
+        display: none;
+      }
+
+      .icon-btn {
+        width: 28px;
+        height: 28px;
+        font-size: 0.78rem;
+      }
+
+      .dock-btn {
+        font-size: 0.56rem;
+        padding: 2px 3px;
+        gap: 1px;
+      }
+
+      .btn-icon {
+        font-size: 0.95rem;
+      }
+
+      .transform-btn {
+        height: 36px;
+        padding: 0 10px;
+        font-size: 0.68rem;
+        gap: 4px;
+      }
+
+      .refresh-icon {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="worldCanvas"></canvas>
+
+  <!-- 5 Interactive Hidden Hearts -->
+  <div id="heartsLayer" class="hearts-layer">
+    <button class="hidden-heart" data-id="1" style="left: 16%; top: 77%;" aria-label="Message bottle heart">♥</button>
+    <button class="hidden-heart" data-id="2" style="left: 44%; top: 58%;" aria-label="Lantern heart">♥</button>
+    <button class="hidden-heart" data-id="3" style="left: 65%; top: 64%;" aria-label="Signpost heart">♥</button>
+    <button class="hidden-heart" data-id="4" style="left: 50%; top: 38%;" aria-label="Canopy heart">♥</button>
+    <button class="hidden-heart" data-id="5" style="left: 87%; top: 52%;" aria-label="Distant castle heart">♥</button>
+  </div>
+
+  <!-- Main UI -->
+  <div id="uiLayer" class="ui-layer">
+    <div class="top-bar">
+      <header class="brand">
+        <div class="lotus-icon" aria-hidden="true">
+          <svg viewBox="0 0 64 48" fill="none">
+            <path d="M32 6C26 16 26 26 32 34C38 26 38 16 32 6Z" stroke="#ffb6e6" stroke-width="2" fill="rgba(255,140,210,0.35)"/>
+            <path d="M32 34C22 29 15 20 14 10C22 14 28 22 32 34Z" stroke="#ffb6e6" stroke-width="2" fill="rgba(255,120,200,0.22)"/>
+            <path d="M32 34C42 29 49 20 50 10C42 14 36 22 32 34Z" stroke="#ffb6e6" stroke-width="2" fill="rgba(255,120,200,0.22)"/>
+            <path d="M32 36C18 35 8 28 4 19C14 20 24 26 32 36Z" stroke="#ffd6f0" stroke-width="1.8" fill="rgba(255,100,190,0.18)"/>
+            <path d="M32 36C46 35 56 28 60 19C50 20 40 26 32 36Z" stroke="#ffd6f0" stroke-width="1.8" fill="rgba(255,100,190,0.18)"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Our Eternal Island</h1>
+          <p class="brand-sub">A little world, just for you ♡</p>
+        </div>
+      </header>
+
+      <aside class="timers">
+        <div class="glass-card timer-card">
+          <div class="timer-header"><span>💗</span><span>Together for</span></div>
+          <div class="timer-grid">
+            <div class="time-unit"><span id="tYears">1</span><small>Years</small></div>
+            <div class="time-unit"><span id="tMonths">3</span><small>Months</small></div>
+            <div class="time-unit"><span id="tDays">0</span><small>Days</small></div>
+          </div>
+          <div class="timer-hms">
+            <span><strong id="tHours">00</strong><small>Hr</small></span>
+            <span class="colon">:</span>
+            <span><strong id="tMins">00</strong><small>Min</small></span>
+            <span class="colon">:</span>
+            <span><strong id="tSecs">00</strong><small>Sec</small></span>
+          </div>
+        </div>
+
+        <div class="glass-card timer-card">
+          <div class="timer-header"><span class="star-badge">★</span><span>New chapter</span></div>
+          <div class="countdown-row">
+            <div><strong id="cDays">00</strong> <small>Days</small></div>
+            <div><strong id="cHours">00</strong> <small>Hr</small></div>
+          </div>
+          <div class="countdown-row">
+            <div><strong id="cMins">00</strong> <small>Min</small></div>
+            <div><strong id="cSecs">00</strong> <small>Sec</small></div>
+          </div>
+          <p class="target-date">1 Jan 2027 • 12 AM IST</p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="hero-copy">
+      <h2 class="hero-title">Our Eternal Island</h2>
+      <p class="hero-subtitle">Where every moment with you<br />feels like magic... ♡</p>
+      <div class="ornament"><span></span><i>♡</i><span></span></div>
+    </section>
+
+    <div id="quoteCard" class="glass-card quote-card">
+      <div class="quote-heart">♡</div>
+      <button id="closeQuote" class="close-x" aria-label="Close quote">×</button>
+      <p id="quoteText">If I could choose anywhere in the world, I would choose a place beside you. ♡</p>
+    </div>
+
+    <div class="right-utils">
+      <div class="glass-pill">💗 <strong id="heartsCount">0</strong>/5</div>
+      <button id="exploreBtn" class="circle-util" title="How to Explore" aria-label="How to Explore">?</button>
+    </div>
+
+    <nav class="dock glass-card" aria-label="Island Controls">
+      <div class="music-control">
+        <button id="musicToggle" class="icon-btn" aria-label="Toggle music">♫</button>
+        <span class="dock-label" style="font-size:0.75rem;">Music</span>
+        <input id="volumeSlider" type="range" min="0" max="1" step="0.01" value="0.4" aria-label="Music volume" />
+      </div>
+
+      <span class="divider"></span>
+
+      <button class="dock-btn" data-modal="letterModal">
+        <span class="btn-icon">✉</span>
+        <span>Letter</span>
+      </button>
+
+      <button class="dock-btn" data-modal="wishModal">
+        <span class="btn-icon">🏮</span>
+        <span>Wish</span>
+      </button>
+
+      <button id="transformBtn" class="transform-btn">
+        <span>✦</span>
+        <span>Transform</span>
+        <span class="refresh-icon">↻</span>
+      </button>
+
+      <button class="dock-btn" data-modal="memoriesModal">
+        <span class="btn-icon">📖</span>
+        <span>Memories</span>
+      </button>
+
+      <button class="dock-btn" data-modal="moreModal">
+        <span class="btn-icon">∷</span>
+        <span>More</span>
+      </button>
+
+      <button id="hideUiBtn" class="dock-btn">
+        <span class="btn-icon">⊘</span>
+        <span>Hide</span>
+      </button>
+    </nav>
+  </div>
+
+  <button id="showUiBtn" class="show-ui-pill hidden">Show UI</button>
+
+  <!-- Modals -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div id="letterModal" class="modal glass-card hidden">
+      <button class="modal-close">×</button>
+      <h3>A Letter for You ♡</h3>
+      <p>
+        My dearest,<br /><br />
+        If I could bottle every sunset we have watched, every laugh we have shared, and every quiet moment beside each other, it would look just like this island—peaceful, glowing, and endless.<br /><br />
+        Thank you for being my favorite chapter, today and always.<br /><br />
+        <em>Forever yours, A ♥ S</em>
+      </p>
+    </div>
+
+    <div id="wishModal" class="modal glass-card hidden">
+      <button class="modal-close">×</button>
+      <h3>Release a Wish Lantern 🏮</h3>
+      <p>Write a wish and watch it float gently into the sky over our island.</p>
+      <textarea id="wishInput" rows="3" placeholder="I wish for..."></textarea>
+      <button id="releaseWishBtn" class="primary-btn">Release Lantern</button>
+    </div>
+
+    <div id="memoriesModal" class="modal glass-card hidden">
+      <button class="modal-close">×</button>
+      <h3>Our Memories 📖</h3>
+      <ul class="memories-list">
+        <li><strong>Day 1:</strong> The moment everything started to feel like magic.</li>
+        <li><strong>First Sunset:</strong> Watching the sky turn pink and gold together.</li>
+        <li><strong>1 Year:</strong> A whole orbit around the sun, side by side.</li>
+        <li><strong>Next Chapter:</strong> Counting down to 1 Jan 2027 (IST) and beyond.</li>
+      </ul>
+    </div>
+
+    <div id="moreModal" class="modal glass-card hidden">
+      <button class="modal-close">×</button>
+      <h3>Island Options</h3>
+      <p>Switch the atmosphere, replay quotes, or reset your discovered hearts.</p>
+      <div class="modal-actions">
+        <button id="nextQuoteBtn" class="primary-btn">New Love Quote</button>
+        <button id="resetHeartsBtn" class="secondary-btn">Reset Hearts</button>
+      </div>
+    </div>
+
+    <div id="exploreModal" class="modal glass-card hidden">
+      <button class="modal-close">×</button>
+      <h3>How to Explore ✦</h3>
+      <ul class="memories-list">
+        <li><strong>Find 5 Hidden Hearts:</strong> Tap the glowing hearts hidden on the bottle, lantern, signpost, tree canopy, and distant castle.</li>
+        <li><strong>Transform World:</strong> Cycle between <em>Sunset Magic</em>, <em>Starlight Midnight</em>, and <em>Golden Dawn</em>.</li>
+        <li><strong>Make a Wish:</strong> Send a floating lantern rising into the sky.</li>
+        <li><strong>Music:</strong> Tap ♫ to play soft ambient chords.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    // ===== 1. CONFIG =====
+    const ANNIVERSARY_START = new Date('2025-09-22T17:34:00+05:30');
+    const COUNTDOWN_TARGET = new Date('2027-01-01T00:00:00+05:30');
+
+    const QUOTES = [
+      'If I could choose anywhere in the world, I would choose a place beside you. ♡',
+      'Every sunset feels softer when I imagine your hand in mine. ♡',
+      'Out of every universe and every timeline, I would still find you. ♡',
+      'You are my favorite calm in a noisy world. ♡'
+    ];
+
+    const THEMES = [
+      {
+        name: 'Sunset Magic',
+        skyTop: '#1f1242',
+        skyMid: '#733b7a',
+        skyLow: '#f6a273',
+        cloud: 'rgba(255, 195, 200, 0.16)',
+        sunColor: '#fff6cc',
+        waterTop: '#352259',
+        waterMid: '#241840',
+        waterBot: '#130b24',
+        barkDark: '#26140f',
+        barkMid: '#45261d',
+        barkRim: '#8d5342',
+        blossom: ['#a8286f', '#e04f9c', '#ff82c4', '#ffb8e0', '#fff0f8'],
+        sunY: 0.56
+      },
+      {
+        name: 'Starlight Midnight',
+        skyTop: '#070a1e',
+        skyMid: '#182150',
+        skyLow: '#42316e',
+        cloud: 'rgba(180, 175, 255, 0.10)',
+        sunColor: '#eef3ff',
+        waterTop: '#12193d',
+        waterMid: '#0b1029',
+        waterBot: '#050714',
+        barkDark: '#160f1a',
+        barkMid: '#2c1e33',
+        barkRim: '#624873',
+        blossom: ['#6e2b91', '#a34dc7', '#d182eb', '#eab8ff', '#fcf2ff'],
+        sunY: 0.36
+      },
+      {
+        name: 'Golden Dawn',
+        skyTop: '#342254',
+        skyMid: '#b85c7e',
+        skyLow: '#ffd08f',
+        cloud: 'rgba(255, 225, 190, 0.22)',
+        sunColor: '#fffbe0',
+        waterTop: '#5e3d64',
+        waterMid: '#372342',
+        waterBot: '#1a1124',
+        barkDark: '#2e1912',
+        barkMid: '#522f22',
+        barkRim: '#a86c52',
+        blossom: ['#b83b72', '#eb6ca2', '#ff9ec8', '#ffd1e6', '#fff5fa'],
+        sunY: 0.52
+      }
+    ];
+
+    let currentThemeIndex = 0;
+    let currentQuoteIndex = 0;
+    const discoveredHearts = new Set();
+    const wishLanterns = [];
+
+    // ===== 2. TIMERS =====
+    const pad = (n) => String(Math.max(0, Math.floor(n))).padStart(2, '0');
+    function updateTimers() {
+      const now = new Date();
+      let y = now.getFullYear() - ANNIVERSARY_START.getFullYear();
+      let m = now.getMonth() - ANNIVERSARY_START.getMonth();
+      let d = now.getDate() - ANNIVERSARY_START.getDate();
+      if (d < 0) {
+        m--;
+        d += new Date(now.getFullYear(), now.getMonth(), 0).getDate();
+      }
+      if (m < 0) { y--; m += 12; }
+
+      document.getElementById('tYears').textContent = Math.max(0, y);
+      document.getElementById('tMonths').textContent = Math.max(0, m);
+      document.getElementById('tDays').textContent = Math.max(0, d);
+      document.getElementById('tHours').textContent = pad(now.getHours());
+      document.getElementById('tMins').textContent = pad(now.getMinutes());
+      document.getElementById('tSecs').textContent = pad(now.getSeconds());
+
+      const diff = Math.max(0, COUNTDOWN_TARGET - now);
+      document.getElementById('cDays').textContent = Math.floor(diff / 86400000);
+      document.getElementById('cHours').textContent = pad((diff % 86400000) / 3600000);
+      document.getElementById('cMins').textContent = pad((diff % 3600000) / 60000);
+      document.getElementById('cSecs').textContent = pad((diff % 60000) / 1000);
+    }
+    updateTimers();
+    setInterval(updateTimers, 1000);
+
+    // ===== 3. UI & INTERACTIONS =====
+    const toastEl = document.getElementById('toast');
+    let toastTimer;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2600);
+    }
+
+    document.querySelectorAll('.hidden-heart').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        if (!discoveredHearts.has(id)) {
+          discoveredHearts.add(id);
+          btn.classList.add('found');
+          document.getElementById('heartsCount').textContent = discoveredHearts.size;
+          showToast(discoveredHearts.size === 5 ? 'All 5 hearts discovered! ♡' : `Heart discovered! (${discoveredHearts.size}/5)`);
+        }
+      });
+    });
+
+    document.getElementById('closeQuote').addEventListener('click', () => {
+      document.getElementById('quoteCard').classList.add('hidden');
+    });
+
+    const uiLayer = document.getElementById('uiLayer');
+    const showUiBtn = document.getElementById('showUiBtn');
+    document.getElementById('hideUiBtn').addEventListener('click', () => {
+      uiLayer.classList.add('ui-hidden');
+      showUiBtn.classList.remove('hidden');
+    });
+    showUiBtn.addEventListener('click', () => {
+      uiLayer.classList.remove('ui-hidden');
+      showUiBtn.classList.add('hidden');
+    });
+
+    document.getElementById('transformBtn').addEventListener('click', () => {
+      currentThemeIndex = (currentThemeIndex + 1) % THEMES.length;
+      showToast(`${THEMES[currentThemeIndex].name} ✦`);
+    });
+
+    const backdrop = document.getElementById('modalBackdrop');
+    const modals = document.querySelectorAll('.modal');
+    function openModal(id) {
+      backdrop.classList.remove('hidden');
+      modals.forEach((m) => m.classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function closeModals() { backdrop.classList.add('hidden'); }
+    document.querySelectorAll('[data-modal]').forEach((btn) => btn.addEventListener('click', () => openModal(btn.dataset.modal)));
+    document.getElementById('exploreBtn').addEventListener('click', () => openModal('exploreModal'));
+    document.querySelectorAll('.modal-close').forEach((btn) => btn.addEventListener('click', closeModals));
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeModals(); });
+
+    document.getElementById('releaseWishBtn').addEventListener('click', () => {
+      const input = document.getElementById('wishInput');
+      if (!input.value.trim()) return;
+      wishLanterns.push({
+        x: window.innerWidth * (0.44 + Math.random() * 0.14),
+        y: window.innerHeight * 0.65,
+        vy: 0.4 + Math.random() * 0.35,
+        sway: Math.random() * Math.PI * 2
+      });
+      input.value = '';
+      closeModals();
+      showToast('Wish lantern released 🏮');
+    });
+
+    document.getElementById('nextQuoteBtn').addEventListener('click', () => {
+      currentQuoteIndex = (currentQuoteIndex + 1) % QUOTES.length;
+      document.getElementById('quoteText').textContent = QUOTES[currentQuoteIndex];
+      document.getElementById('quoteCard').classList.remove('hidden');
+      closeModals();
+    });
+
+    document.getElementById('resetHeartsBtn').addEventListener('click', () => {
+      discoveredHearts.clear();
+      document.getElementById('heartsCount').textContent = '0';
+      document.querySelectorAll('.hidden-heart').forEach((b) => b.classList.remove('found'));
+      closeModals();
+      showToast('Hidden hearts reset.');
+    });
+
+    // ===== 4. AMBIENT MUSIC =====
+    let audioCtx = null, masterGain = null, isPlaying = false, chordInterval = null;
+    const volumeSlider = document.getElementById('volumeSlider');
+    const musicToggle = document.getElementById('musicToggle');
+
+    function playSoftChord() {
+      if (!audioCtx || !isPlaying) return;
+      const chords = [
+        [220, 261.63, 329.63, 392],
+        [174.61, 220, 261.63, 329.63],
+        [196, 246.94, 293.66, 392],
+        [164.81, 196, 246.94, 329.63]
+      ];
+      const notes = chords[Math.floor((Date.now() / 4000) % chords.length)];
+      const now = audioCtx.currentTime;
+      notes.forEach((freq) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.04, now + 1.2);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 3.9);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 4);
+      });
+    }
+
+    musicToggle.addEventListener('click', () => {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = parseFloat(volumeSlider.value);
+        masterGain.connect(audioCtx.destination);
+      }
+      isPlaying = !isPlaying;
+      musicToggle.textContent = isPlaying ? '❚❚' : '♫';
+      if (isPlaying) {
+        audioCtx.resume();
+        playSoftChord();
+        chordInterval = setInterval(playSoftChord, 4000);
+        showToast('Ambient music playing ♫');
+      } else {
+        clearInterval(chordInterval);
+      }
+    });
+    volumeSlider.addEventListener('input', () => { if (masterGain) masterGain.gain.value = parseFloat(volumeSlider.value); });
+
+    // ===== 5. REALISTIC LIVING CHERRY BLOSSOM TREE (Procedural Offscreen Cache) =====
+    const canvas = document.getElementById('worldCanvas');
+    const ctx = canvas.getContext('2d');
+    let W = window.innerWidth, H = window.innerHeight;
+    let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+    // Deterministic PRNG for organic consistent tree
+    function mulberry32(a) {
+      return function () {
+        let t = (a += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // Build detailed tree on an offscreen canvas so it renders silky-smooth at 60fps
+    const treeCanvas = document.createElement('canvas');
+    const tCtx = treeCanvas.getContext('2d');
+    let cachedTheme = -1;
+
+    function buildRealisticTree(themeIndex) {
+      const theme = THEMES[themeIndex];
+      const TW = 760, TH = 620;
+      treeCanvas.width = TW;
+      treeCanvas.height = TH;
+      tCtx.clearRect(0, 0, TW, TH);
+
+      const rand = mulberry32(4207);
+      const tips = [];
+
+      // Draw recursive gnarled branch with bark shading + warm rim light
+      function branch(x, y, len, angle, width, depth) {
+        const segs = Math.max(3, Math.floor(len / 18));
+        let cx = x, cy = y, ca = angle;
+        for (let i = 0; i < segs; i++) {
+          const t = i / segs;
+          const step = len / segs;
+          ca += (rand() - 0.5) * 0.14;
+          const nx = cx + Math.cos(ca) * step;
+          const ny = cy + Math.sin(ca) * step;
+          const w = width * (1 - t * 0.28);
+
+          // Main shadow bark
+          tCtx.strokeStyle = depth <= 2 ? theme.barkMid : theme.barkDark;
+          tCtx.lineWidth = w;
+          tCtx.lineCap = 'round';
+          tCtx.beginPath();
+          tCtx.moveTo(cx, cy);
+          tCtx.lineTo(nx, ny);
+          tCtx.stroke();
+
+          // Left warm sunset rim highlight
+          if (w > 2.2) {
+            tCtx.strokeStyle = theme.barkRim;
+            tCtx.lineWidth = Math.max(0.8, w * 0.22);
+            tCtx.beginPath();
+            tCtx.moveTo(cx - Math.sin(ca) * w * 0.3, cy + Math.cos(ca) * w * 0.3);
+            tCtx.lineTo(nx - Math.sin(ca) * w * 0.3, ny + Math.cos(ca) * w * 0.3);
+            tCtx.stroke();
+          }
+
+          cx = nx;
+          cy = ny;
+        }
+
+        if (depth >= 4 || len < 14) {
+          tips.push({ x: cx, y: cy, depth });
+          return;
+        }
+
+        // Sub-branches
+        const count = depth === 0 ? 3 : depth === 1 ? 3 : 2;
+        for (let i = 0; i < count; i++) {
+          const spread = (i - (count - 1) / 2) * (0.58 + rand() * 0.26) + (rand() - 0.5) * 0.22;
+          const nextLen = len * (0.64 + rand() * 0.2);
+          branch(cx, cy, nextLen, ca + spread, width * 0.62, depth + 1);
+        }
+        // Extra occasional mid-twig blossom anchor
+        if (depth >= 2 && rand() > 0.35) {
+          tips.push({ x: cx, y: cy, depth });
+        }
+      }
+
+      // Draw gnarled roots gripping the ground
+      const rootX = TW * 0.5;
+      const rootY = TH * 0.87;
+      for (let i = -3; i <= 3; i++) {
+        tCtx.strokeStyle = i < 0 ? theme.barkMid : theme.barkDark;
+        tCtx.lineWidth = 10 - Math.abs(i) * 1.4;
+        tCtx.lineCap = 'round';
+        tCtx.beginPath();
+        tCtx.moveTo(rootX + i * 6, rootY - 24);
+        tCtx.quadraticCurveTo(rootX + i * 24, rootY - 6, rootX + i * 42 + (rand() - 0.5) * 12, rootY + 12 + Math.abs(i) * 2);
+        tCtx.stroke();
+      }
+
+      // Main curving trunk
+      branch(rootX, rootY, 138, -Math.PI / 2 - 0.08, 36, 0);
+
+      // Helper to paint an individual tiny 5-petal sakura bloom
+      function drawSakuraBloom(bx, by, radius, color, alpha) {
+        tCtx.save();
+        tCtx.translate(bx, by);
+        tCtx.rotate(rand() * Math.PI * 2);
+        tCtx.globalAlpha = alpha;
+        tCtx.fillStyle = color;
+        for (let p = 0; p < 5; p++) {
+          const pa = (p * Math.PI * 2) / 5;
+          tCtx.beginPath();
+          tCtx.ellipse(
+            Math.cos(pa) * radius * 0.55,
+            Math.sin(pa) * radius * 0.55,
+            radius * 0.52,
+            radius * 0.32,
+            pa,
+            0,
+            Math.PI * 2
+          );
+          tCtx.fill();
+        }
+        tCtx.restore();
+      }
+
+      // Sort tips back-to-front so shading layers properly
+      tips.sort((a, b) => b.y - a.y);
+
+      // Pass 1: Deep shadowy underside blossoms
+      tips.forEach((tip) => {
+        const count = 18;
+        for (let i = 0; i < count; i++) {
+          const ang = rand() * Math.PI * 2;
+          const dist = rand() * 34;
+          const bx = tip.x + Math.cos(ang) * dist;
+          const by = tip.y + Math.sin(ang) * dist * 0.68 + 8;
+          drawSakuraBloom(bx, by, 4 + rand() * 4.5, theme.blossom[0], 0.72);
+        }
+      });
+
+      // Pass 2: Rich mid-tone cherry blossoms
+      tips.forEach((tip) => {
+        const count = 24;
+        for (let i = 0; i < count; i++) {
+          const ang = rand() * Math.PI * 2;
+          const dist = rand() * 30;
+          const bx = tip.x + Math.cos(ang) * dist;
+          const by = tip.y + Math.sin(ang) * dist * 0.68;
+          const col = rand() > 0.4 ? theme.blossom[1] : theme.blossom[2];
+          drawSakuraBloom(bx, by, 3.6 + rand() * 4.2, col, 0.86);
+        }
+      });
+
+      // Pass 3: Sunlit outer rim & glowing cream-white blossom highlights
+      tips.forEach((tip) => {
+        const sunBias = tip.x < TW * 0.54 ? 14 : 6;
+        for (let i = 0; i < sunBias; i++) {
+          const ang = rand() * Math.PI * 2;
+          const dist = rand() * 24;
+          const bx = tip.x + Math.cos(ang) * dist - 6;
+          const by = tip.y + Math.sin(ang) * dist * 0.65 - 6;
+          const col = rand() > 0.35 ? theme.blossom[3] : theme.blossom[4];
+          drawSakuraBloom(bx, by, 2.8 + rand() * 3.4, col, 0.92);
+        }
+      });
+
+      tCtx.globalAlpha = 1;
+      cachedTheme = themeIndex;
+    }
+
+    const stars = Array.from({ length: 130 }, () => ({
+      x: Math.random(),
+      y: Math.random() * 0.55,
+      r: 0.5 + Math.random() * 1.3,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    const clouds = Array.from({ length: 6 }, (_, i) => ({
+      x: Math.random() * 1.2 - 0.1,
+      y: 0.14 + (i % 3) * 0.11,
+      w: 0.22 + Math.random() * 0.18,
+      h: 0.045 + Math.random() * 0.03,
+      speed: 0.004 + Math.random() * 0.005
+    }));
+
+    const petals = Array.from({ length: 58 }, () => ({
+      x: Math.random() * 1.2,
+      y: Math.random(),
+      vx: -0.0007 - Math.random() * 0.001,
+      vy: 0.0008 + Math.random() * 0.0012,
+      size: 3 + Math.random() * 4,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.05
+    }));
+
+    function resize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(W * DPR);
+      canvas.height = Math.floor(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    function drawScene(time) {
+      const t = time * 0.001;
+      const theme = THEMES[currentThemeIndex];
+      if (cachedTheme !== currentThemeIndex) buildRealisticTree(currentThemeIndex);
+
+      const isMobile = W < 768;
+      const horizonY = H * (isMobile ? 0.61 : 0.57);
+
+      // 1. Sky
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+      skyGrad.addColorStop(0, theme.skyTop);
+      skyGrad.addColorStop(0.6, theme.skyMid);
+      skyGrad.addColorStop(1, theme.skyLow);
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, horizonY);
+
+      // 2. Twinkling stars
+      stars.forEach((s) => {
+        const a = 0.25 + 0.75 * Math.abs(Math.sin(t * 1.3 + s.phase));
+        ctx.fillStyle = `rgba(255, 240, 255, ${a})`;
+        ctx.beginPath();
+        ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 3. Soft drifting clouds
+      clouds.forEach((c) => {
+        c.x += c.speed * 0.016;
+        if (c.x > 1.25) c.x = -0.3;
+        const cx = c.x * W, cy = c.y * H, cw = c.w * W, ch = c.h * H;
+        ctx.fillStyle = theme.cloud;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, cw, ch, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 4. Sun / Moon Glow
+      const sunX = W * 0.19;
+      const sunY = H * theme.sunY;
+      const sunR = Math.min(W, H) * 0.28;
+      const sunGlow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, sunR);
+      sunGlow.addColorStop(0, theme.sunColor);
+      sunGlow.addColorStop(0.18, 'rgba(255, 210, 160, 0.72)');
+      sunGlow.addColorStop(1, 'rgba(255, 140, 190, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 5. Distant Mountain & Castle Silhouette
+      ctx.fillStyle = 'rgba(28, 16, 46, 0.88)';
+      ctx.beginPath();
+      ctx.moveTo(W * 0.74, horizonY);
+      ctx.quadraticCurveTo(W * 0.83, horizonY - 26, W * 0.90, horizonY - 58);
+      ctx.lineTo(W * 0.95, horizonY - 38);
+      ctx.lineTo(W, horizonY - 22);
+      ctx.lineTo(W, horizonY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 220, 130, 0.9)';
+      for (let i = 0; i < 8; i++) {
+        ctx.fillRect(W * 0.87 + i * (isMobile ? 5 : 8), horizonY - 12 - (i % 3) * 11, 2.2, 2.2);
+      }
+
+      // 6. Water Body
+      const waterGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+      waterGrad.addColorStop(0, theme.waterTop);
+      waterGrad.addColorStop(0.45, theme.waterMid);
+      waterGrad.addColorStop(1, theme.waterBot);
+      ctx.fillStyle = waterGrad;
+      ctx.fillRect(0, horizonY, W, H - horizonY);
+
+      // Perspective shimmering ripples (sun reflection)
+      for (let i = 0; i < 48; i++) {
+        const p = i / 48;
+        const ry = horizonY + Math.pow(p, 1.35) * (H - horizonY);
+        const wave = Math.sin(t * 2.1 + i * 0.7) * (8 + p * 18);
+        const rw = (28 + p * 190) * (isMobile ? 0.65 : 1);
+        const alpha = 0.08 + (1 - p) * 0.28;
+        ctx.fillStyle = `rgba(255, 200, 155, ${alpha})`;
+        ctx.fillRect(sunX + wave - rw / 2, ry, rw, 1.5 + p * 2.2);
+      }
+
+      // Island Positioning
+      const ix = W * 0.51;
+      const iy = H * (isMobile ? 0.72 : 0.71);
+      const scale = isMobile ? Math.min(W / 470, 0.78) : Math.min(W / 1180, H / 720, 1.05);
+
+      // Soft pink blossom reflection on water
+      const refGrad = ctx.createRadialGradient(ix, iy + 55 * scale, 10, ix, iy + 60 * scale, 180 * scale);
+      refGrad.addColorStop(0, 'rgba(255, 110, 190, 0.26)');
+      refGrad.addColorStop(1, 'rgba(255, 110, 190, 0)');
+      ctx.fillStyle = refGrad;
+      ctx.beginPath();
+      ctx.ellipse(ix, iy + 58 * scale, 195 * scale, 58 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 7. Rocky Mossy Island
+      ctx.save();
+      ctx.translate(ix, iy);
+      ctx.scale(scale, scale);
+
+      // Water contact shadow
+      ctx.fillStyle = 'rgba(10, 4, 22, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(0, 22, 235, 36, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Island earth & grass mound
+      const islandGrad = ctx.createLinearGradient(0, -40, 0, 32);
+      islandGrad.addColorStop(0, '#5a6e3a');
+      islandGrad.addColorStop(0.55, '#333638');
+      islandGrad.addColorStop(1, '#1a1829');
+      ctx.fillStyle = islandGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 220, 38, 0, Math.PI, Math.PI * 2);
+      ctx.quadraticCurveTo(0, 48, -220, 0);
+      ctx.fill();
+
+      // Shoreline boulders
+      const rocks = [
+        [-175, 4, 28, 16], [-132, 14, 34, 18], [-82, 22, 26, 12],
+        [170, 6, 32, 18], [122, 16, 28, 14], [78, 22, 22, 11]
+      ];
+      rocks.forEach(([rx, ry, rw, rh]) => {
+        ctx.fillStyle = '#252130';
+        ctx.beginPath();
+        ctx.ellipse(rx, ry, rw, rh, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#474254';
+        ctx.beginPath();
+        ctx.ellipse(rx - rw * 0.18, ry - rh * 0.25, rw * 0.5, rh * 0.35, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Wildflowers along the grass
+      for (let i = -140; i <= 140; i += 24) {
+        ctx.fillStyle = i % 48 === 0 ? '#ff9ee0' : '#ffe2b3';
+        ctx.beginPath();
+        ctx.arc(i, -6 + Math.sin(i) * 5, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Wooden Bench
+      ctx.fillStyle = '#4a2a19';
+      ctx.fillRect(-98, -32, 48, 8);
+      ctx.fillRect(-98, -20, 48, 5);
+      ctx.fillRect(-93, -20, 4, 15);
+      ctx.fillRect(-58, -20, 4, 15);
+
+      // Signpost ("A ♥ S")
+      ctx.fillStyle = '#5c3621';
+      ctx.fillRect(114, -36, 5, 34);
+      ctx.fillRect(94, -44, 46, 22);
+      ctx.fillStyle = '#ffe9d1';
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('A ♥ S', 117, -29);
+
+      // Ground lantern glow
+      const gLan = ctx.createRadialGradient(-44, -14, 1, -44, -14, 34);
+      gLan.addColorStop(0, '#fff4be');
+      gLan.addColorStop(0.35, 'rgba(255, 190, 80, 0.72)');
+      gLan.addColorStop(1, 'rgba(255, 140, 40, 0)');
+      ctx.fillStyle = gLan;
+      ctx.beginPath();
+      ctx.arc(-44, -14, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffe082';
+      ctx.fillRect(-47, -18, 6, 9);
+
+      // 8. Realistic Living Cherry Blossom Tree with Gentle Wind Sway
+      const sway = Math.sin(t * 0.9) * 0.012;
+      ctx.save();
+      ctx.translate(4, -6);
+      ctx.rotate(sway);
+      ctx.drawImage(treeCanvas, -380, -540, 760, 620);
+
+      // Hanging Lantern from right bough
+      const lx = 78, ly = -168 + Math.sin(t * 2.1) * 2;
+      ctx.strokeStyle = '#332018';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(lx, ly - 24);
+      ctx.lineTo(lx, ly - 6);
+      ctx.stroke();
+
+      const hLan = ctx.createRadialGradient(lx, ly, 2, lx, ly, 42);
+      hLan.addColorStop(0, '#fff6c7');
+      hLan.addColorStop(0.3, 'rgba(255, 190, 75, 0.75)');
+      hLan.addColorStop(1, 'rgba(255, 140, 40, 0)');
+      ctx.fillStyle = hLan;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffe082';
+      ctx.fillRect(lx - 5, ly - 6, 10, 14);
+
+      ctx.restore();
+      ctx.restore();
+
+      // 9. Floating Message Bottle
+      const bx = W * 0.16;
+      const by = H * 0.77 + Math.sin(t * 1.8) * 4;
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(-0.28 + Math.sin(t * 1.4) * 0.05);
+      const bScale = isMobile ? 0.72 : 1;
+      ctx.scale(bScale, bScale);
+      const bGlow = ctx.createRadialGradient(0, 0, 4, 0, 0, 38);
+      bGlow.addColorStop(0, 'rgba(255, 130, 210, 0.8)');
+      bGlow.addColorStop(1, 'rgba(255, 130, 210, 0)');
+      ctx.fillStyle = bGlow;
+      ctx.beginPath();
+      ctx.arc(0, 0, 38, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 225, 245, 0.35)';
+      ctx.strokeStyle = 'rgba(255, 235, 250, 0.85)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(-24, -12, 42, 24, 9);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // 10. Falling Sakura Petals
+      petals.forEach((p) => {
+        p.x += p.vx + Math.sin(t + p.rot) * 0.0005;
+        p.y += p.vy;
+        p.rot += p.vr;
+        if (p.y > 1.04) p.y = -0.04;
+        if (p.x < -0.04) p.x = 1.04;
+
+        ctx.save();
+        ctx.translate(p.x * W, p.y * H);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = 'rgba(255, 182, 226, 0.88)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.size, p.size * 0.52, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // 11. Released Wish Lanterns
+      for (let i = wishLanterns.length - 1; i >= 0; i--) {
+        const wl = wishLanterns[i];
+        wl.y -= wl.vy;
+        wl.x += Math.sin(t + wl.sway) * 0.35;
+        const g = ctx.createRadialGradient(wl.x, wl.y, 2, wl.x, wl.y, 24);
+        g.addColorStop(0, '#fff2c2');
+        g.addColorStop(0.4, 'rgba(255, 175, 90, 0.65)');
+        g.addColorStop(1, 'rgba(255, 140, 60, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(wl.x, wl.y, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffd985';
+        ctx.fillRect(wl.x - 4, wl.y - 6, 8, 12);
+        if (wl.y < -40) wishLanterns.splice(i, 1);
+      }
+
+      requestAnimationFrame(drawScene);
+    }
+
+    requestAnimationFrame(drawScene);
+  </script>
+</body>
+</html>
